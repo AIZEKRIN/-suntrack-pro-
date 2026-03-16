@@ -1,0 +1,134 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/api",
+      "regex": "^/api(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api(?:/)?$"
+    },
+    {
+      "page": "/api/air-quality",
+      "regex": "^/api/air\\-quality(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/air\\-quality(?:/)?$"
+    },
+    {
+      "page": "/api/aurora",
+      "regex": "^/api/aurora(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/aurora(?:/)?$"
+    },
+    {
+      "page": "/api/eclipses",
+      "regex": "^/api/eclipses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/eclipses(?:/)?$"
+    },
+    {
+      "page": "/api/moon",
+      "regex": "^/api/moon(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/moon(?:/)?$"
+    },
+    {
+      "page": "/api/photo-calc",
+      "regex": "^/api/photo\\-calc(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/photo\\-calc(?:/)?$"
+    },
+    {
+      "page": "/api/shadows",
+      "regex": "^/api/shadows(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/shadows(?:/)?$"
+    },
+    {
+      "page": "/api/stars",
+      "regex": "^/api/stars(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/stars(?:/)?$"
+    },
+    {
+      "page": "/api/sun-position",
+      "regex": "^/api/sun\\-position(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/sun\\-position(?:/)?$"
+    },
+    {
+      "page": "/api/tides",
+      "regex": "^/api/tides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/tides(?:/)?$"
+    },
+    {
+      "page": "/api/timelapse",
+      "regex": "^/api/timelapse(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/timelapse(?:/)?$"
+    },
+    {
+      "page": "/api/weather",
+      "regex": "^/api/weather(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/weather(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

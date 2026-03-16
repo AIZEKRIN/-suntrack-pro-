@@ -1,0 +1,17 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/air-quality/route": "/api/air-quality",
+  "/api/aurora/route": "/api/aurora",
+  "/api/eclipses/route": "/api/eclipses",
+  "/api/moon/route": "/api/moon",
+  "/api/photo-calc/route": "/api/photo-calc",
+  "/api/route": "/api",
+  "/api/shadows/route": "/api/shadows",
+  "/api/stars/route": "/api/stars",
+  "/api/sun-position/route": "/api/sun-position",
+  "/api/tides/route": "/api/tides",
+  "/api/timelapse/route": "/api/timelapse",
+  "/api/weather/route": "/api/weather",
+  "/page": "/"
+}
