@@ -1,63 +1,62 @@
-const CACHE_NAME = 'suntrack-pro-v1';
-const STATIC_CACHE = 'suntrack-static-v1';
-const DYNAMIC_CACHE = 'suntrack-dynamic-v1';
+/// <reference lib="webworker" />
 
-// Static assets to cache immediately
-const STATIC_ASSETS = [
+const CACHE_NAME = 'suntrack-pro-v3';
+const OFFLINE_URL = '/offline.html';
+
+// Assets to cache immediately on install
+const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
+  '/logo.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/icons/icon-96.png',
+  '/offline.html'
 ];
 
-// Install event - cache static assets
-self.addEventListener('install', (event) => {
-  console.log('[SW] Installing Service Worker...');
+// API responses to cache for offline use
+const CACHEABLE_APIS = [
+  '/api/sun-position',
+  '/api/weather',
+  '/api/moon',
+  '/api/aurora',
+  '/api/stars',
+  '/api/shadows',
+  '/api/tides',
+  '/api/eclipses',
+  '/api/photo-calc',
+  '/api/timelapse',
+  '/api/air-quality',
+  '/api/flash-calc'
+];
+
+// Install event - precache essential assets
+self.addEventListener('install', (event: ExtendableEvent) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('[SW] Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
-      })
-      .then(() => {
-        console.log('[SW] Service Worker installed');
-        return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('[SW] Failed to cache static assets:', error);
-      })
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(PRECACHE_ASSETS);
+    })
   );
+  // Force the waiting service worker to become active
+  (self as any).skipWaiting();
 });
 
 // Activate event - clean up old caches
-self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating Service Worker...');
+self.addEventListener('activate', (event: ExtendableEvent) => {
   event.waitUntil(
-    caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((cacheName) => {
-              return cacheName !== STATIC_CACHE && 
-                     cacheName !== DYNAMIC_CACHE &&
-                     cacheName !== CACHE_NAME;
-            })
-            .map((cacheName) => {
-              console.log('[SW] Deleting old cache:', cacheName);
-              return caches.delete(cacheName);
-            })
-        );
-      })
-      .then(() => {
-        console.log('[SW] Service Worker activated');
-        return self.clients.claim();
-      })
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      );
+    })
   );
+  // Take control of all pages immediately
+  (self as any).clients.claim();
 });
 
 // Fetch event - serve from cache, fallback to network
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', (event: FetchEvent) => {
   const { request } = event;
   const url = new URL(request.url);
 
@@ -66,129 +65,174 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // API requests - network first, cache fallback
-  if (url.pathname.startsWith('/api/')) {
+  // For API requests - use network first, fallback to cache
+  if (CACHEABLE_APIS.some(api => url.pathname.startsWith(api))) {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          // Clone the response to cache it
           const responseClone = response.clone();
-          caches.open(DYNAMIC_CACHE)
-            .then((cache) => {
-              cache.put(request, responseClone);
-            });
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseClone);
+          });
           return response;
         })
         .catch(() => {
-          return caches.match(request);
+          // If network fails, try cache
+          return caches.match(request).then((cachedResponse) => {
+            if (cachedResponse) {
+              // Add offline indicator header
+              const headers = new Headers(cachedResponse.headers);
+              headers.set('X-Offline-Cache', 'true');
+              return new Response(cachedResponse.body, {
+                status: cachedResponse.status,
+                statusText: cachedResponse.statusText,
+                headers
+              });
+            }
+            // Return error JSON if no cache available
+            return new Response(
+              JSON.stringify({ 
+                error: 'offline', 
+                message: 'Нет подключения к сети. Данные недоступны.' 
+              }),
+              { 
+                status: 503,
+                headers: { 'Content-Type': 'application/json' }
+              }
+            );
+          });
         })
     );
     return;
   }
 
-  // Static assets - cache first, network fallback
+  // For navigation requests - use network first, fallback to offline page
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .catch(() => {
+          return caches.match(OFFLINE_URL) || caches.match('/');
+        })
+    );
+    return;
+  }
+
+  // For static assets - use cache first, fallback to network
   event.respondWith(
-    caches.match(request)
-      .then((cachedResponse) => {
-        if (cachedResponse) {
-          // Update cache in background
-          fetch(request)
-            .then((response) => {
-              if (response.ok) {
-                caches.open(STATIC_CACHE)
-                  .then((cache) => {
-                    cache.put(request, response);
-                  });
-              }
-            })
-            .catch(() => {});
-          
-          return cachedResponse;
-        }
-
-        // Not in cache - fetch from network
-        return fetch(request)
-          .then((response) => {
-            if (!response.ok) {
-              return response;
-            }
-
-            const responseClone = response.clone();
-            caches.open(DYNAMIC_CACHE)
-              .then((cache) => {
-                cache.put(request, responseClone);
-              });
-
-            return response;
-          })
-          .catch(() => {
-            // Return offline page if available
-            return caches.match('/');
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Update cache in background
+        fetch(request).then((response) => {
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, response);
           });
-      })
+        });
+        return cachedResponse;
+      }
+
+      return fetch(request).then((response) => {
+        // Cache successful responses
+        if (response.status === 200) {
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseClone);
+          });
+        }
+        return response;
+      });
+    })
   );
 });
 
-// Background sync for offline actions
-self.addEventListener('sync', (event) => {
-  console.log('[SW] Background sync:', event.tag);
-  
-  if (event.tag === 'sync-locations') {
-    event.waitUntil(syncLocations());
+// Background sync for offline calculations
+self.addEventListener('sync', (event: any) => {
+  if (event.tag === 'sync-calculations') {
+    event.waitUntil(syncCalculations());
   }
 });
 
+async function syncCalculations() {
+  // Sync pending calculations when back online
+  const pendingCalculations = await getPendingCalculations();
+  for (const calc of pendingCalculations) {
+    try {
+      await fetch(calc.url, calc.options);
+      await removePendingCalculation(calc.id);
+    } catch (error) {
+      console.error('Failed to sync calculation:', error);
+    }
+  }
+}
+
+async function getPendingCalculations() {
+  // Would use IndexedDB in production
+  return [];
+}
+
+async function removePendingCalculation(id: string) {
+  // Would use IndexedDB in production
+}
+
 // Push notifications
-self.addEventListener('push', (event) => {
-  console.log('[SW] Push received:', event);
-  
+self.addEventListener('push', (event: PushEvent) => {
+  if (!event.data) return;
+
+  const data = event.data.json();
   const options = {
-    body: event.data?.text() || 'Новое уведомление от SunTrack Pro',
+    body: data.body || 'Новое уведомление от SunTrack Pro',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-96.png',
     vibrate: [100, 50, 100],
     data: {
-      dateOfArrival: Date.now(),
-      primaryKey: 1
+      url: data.url || '/'
     },
-    actions: [
-      { action: 'explore', title: 'Открыть приложение' },
-      { action: 'close', title: 'Закрыть' }
-    ]
+    actions: data.actions || []
   };
 
   event.waitUntil(
-    self.registration.showNotification('SunTrack Pro', options)
+    (self as any).registration.showNotification(data.title || 'SunTrack Pro', options)
   );
 });
 
 // Notification click handler
-self.addEventListener('notificationclick', (event) => {
-  console.log('[SW] Notification clicked:', event.action);
-  
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
   event.notification.close();
 
-  if (event.action === 'explore' || !event.action) {
-    event.waitUntil(
-      clients.openWindow('/')
-    );
-  }
+  event.waitUntil(
+    (self as any).clients.matchAll({ type: 'window' }).then((clientList: any[]) => {
+      // If a window is already open, focus it
+      for (const client of clientList) {
+        if (client.url === event.notification.data.url && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      // Otherwise, open a new window
+      if ((self as any).clients.openWindow) {
+        return (self as any).clients.openWindow(event.notification.data.url);
+      }
+    })
+  );
 });
 
-// Sync locations function
-async function syncLocations() {
-  try {
-    // Sync saved locations when back online
-    const cache = await caches.open(DYNAMIC_CACHE);
-    const locations = await cache.match('/offline-locations');
-    
-    if (locations) {
-      const data = await locations.json();
-      // Process offline saved locations
-      console.log('[SW] Syncing locations:', data);
-    }
-  } catch (error) {
-    console.error('[SW] Sync failed:', error);
-  }
+// Export for TypeScript
+declare const self: ServiceWorkerGlobalScope;
+
+interface ExtendableEvent extends Event {
+  waitUntil(fn: Promise<any>): void;
 }
 
-console.log('[SW] Service Worker loaded');
+interface FetchEvent extends Event {
+  request: Request;
+  respondWith(response: Promise<Response> | Response): void;
+}
+
+interface PushEvent extends Event {
+  data: {
+    json(): any;
+  } | null;
+}
+
+interface NotificationEvent extends Event {
+  notification: Notification & { data: { url: string } };
+}

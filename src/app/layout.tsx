@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ServiceWorkerRegistration } from "@/components/sun-tracker/service-worker-registration";
 import { PWAInstall } from "@/components/sun-tracker/pwa-install";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://suntrack.pro'),
   title: "SunTrack Pro — Трекер солнца для фотографов",
   description: "Мобильное приложение для фотографов с определением солнца в реальном времени, прогнозом погоды и планированием съёмок. Золотой час, синий час, компас солнца, трекер луны.",
-  keywords: ["фотография", "солнце", "золотой час", "синий час", "погода", "съёмка", "компас", "трекер солнца", "фотограф", "луна"],
+  keywords: ["фотография", "солнце", "золотой час", "синий час", "погода", "съёмка", "компас", "трекер солнца", "фотограф", "луна", "вспышка", "калькулятор"],
   authors: [{ name: "SunTrack Pro" }],
   icons: {
     icon: [
@@ -65,7 +66,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0f172a' },
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
     { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
   ],
 };
@@ -76,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru" className="dark" suppressHydrationWarning>
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://api.open-meteo.com" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -88,10 +89,17 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
-        {children}
-        <Toaster />
-        <ServiceWorkerRegistration />
-        <PWAInstall />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster />
+          <ServiceWorkerRegistration />
+          <PWAInstall />
+        </ThemeProvider>
       </body>
     </html>
   );
