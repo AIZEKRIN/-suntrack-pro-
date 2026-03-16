@@ -1,8 +1,0 @@
-{
-  "name": "suntrack-pro",
-  "version": "2.0.0",
-  "description": "SunTrack Pro - Photography Sun Tracker PWA",
-  "scripts": {
-    "start": "node server.js"
-  }
-}

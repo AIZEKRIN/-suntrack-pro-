@@ -49,3 +49,16 @@ prompt
 server.log
 # Skills directory
 /skills/
+# Download archives
+download/*.tar.gz
+download/*.zip
+download/suntrack-pro-package/
+download/suntrack-pro-static/
+
+# Skills
+skills/
+
+# Dev logs
+*.log
+.zscripts/dev.pid
+.zscripts/dev.out.log
